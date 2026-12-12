@@ -112,6 +112,13 @@ test('buttons carry their card; Slack gets form fields, blocks as JSON', async (
       ['abc123:2', '2. Coffee'],
     ],
   );
+
+  // A label longer than Slack's 75: the cut moves back rather than ending in half of an emoji.
+  const longLabel = 'a'.repeat(74) + '😀';
+  await sl.slackChannel.send(null, { parts: ['Pick one'], media: [], choices: [{ label: longLabel }] } as never);
+  const cut = (JSON.parse(posted().at(-1)!.body.blocks) as { elements: { text: { text: string } }[] }[])[1].elements[0].text.text;
+  assert.ok(cut.length <= 75);
+  assert.ok(!/[\ud800-\udbff]$/.test(cut), 'no button label ends in half a pair');
 });
 
 test('a slash command from another direct message answers in the direct message with the app', async () => {

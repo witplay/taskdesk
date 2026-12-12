@@ -300,6 +300,14 @@ function openFence(text: string): string | null {
   return open;
 }
 
+/** The index where to cut `text` for a piece of at most `at`: one less when `at` would sit between the two halves of
+ *  a surrogate pair (each half on its own shows as �). */
+export function safeCut(text: string, at: number): number {
+  if (at <= 0 || at >= text.length) return at;
+  const c = text.charCodeAt(at - 1);
+  return c >= 0xd800 && c <= 0xdbff ? at - 1 : at;
+}
+
 /** Long text in parts, cut at paragraph or line ends; a code block cut in two stays a code block in both. */
 export function chunks(text: string, max = 3500): string[] {
   const out: string[] = [];
@@ -309,6 +317,7 @@ export function chunks(text: string, max = 3500): string[] {
     if (cut < max / 2) cut = rest.lastIndexOf('\n', max);
     if (cut < max / 2) cut = rest.lastIndexOf(' ', max);
     if (cut < max / 2) cut = max;
+    cut = safeCut(rest, cut); // no separator near the limit: the cut itself must not split an emoji
     let part = rest.slice(0, cut).trim();
     rest = rest.slice(cut).trim();
     // A cut inside a code block: close it here and open it again in the next part, so both render as code.

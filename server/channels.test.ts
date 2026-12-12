@@ -115,3 +115,13 @@ test('a card link the phone cannot open from a messenger says where to open it',
   assert.match(text, /🔗 Preview \(open it in the Taskdesk app\)/);
   assert.match(text, /🔗 PR: https:\/\/github.com\/example\/repo\/pull\/1/);
 });
+
+test('a part never ends in half of an emoji: the cut moves one character back', () => {
+  // 3799 kana, then an emoji right where Telegram's 3800 limit falls, then more text: no space or line end anywhere near.
+  const text = 'あ'.repeat(3799) + '😀' + 'い'.repeat(100);
+  const parts = ch.chunks(text, 3800);
+  assert.equal(parts.join(''), text, 'nothing lost and nothing added');
+  for (const p of parts) assert.ok(p.length <= 3800);
+  for (const p of parts) assert.ok(!/[\ud800-\udbff]$/.test(p), 'no part ends in half a pair');
+  assert.ok(parts[1].startsWith('😀'), 'the whole emoji went into the next part');
+});
